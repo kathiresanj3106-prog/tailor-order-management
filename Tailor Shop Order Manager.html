@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tailor Shop Order Manager</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <nav class="bg-indigo-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-400 text-indigo-950 p-2 rounded-xl shadow-inner font-bold text-xl leading-none">
+                    ✂️
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Tailor Shop Order Manager</h1>
+                    <p class="text-[11px] text-indigo-200 hidden sm:block">Measurements • Stitching Workflow • WhatsApp Billing</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openExportModal()" 
+                        class="bg-indigo-700 hover:bg-indigo-600 border border-indigo-500 text-indigo-100 font-medium px-3 py-2 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                    <span>🗄️</span>
+                    <span class="hidden sm:inline">PHP + MySQL Code</span>
+                    <span class="sm:hidden">Code</span>
+                </button>
+                <button onclick="openNewOrderModal()" 
+                        class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+                    <span class="text-base leading-none">+</span>
+                    <span>New Order</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+        <!-- Toast / Notification Banner -->
+        <div id="toastBanner" class="hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center justify-between text-sm transition-all">
+            <span id="toastMessage">Action completed!</span>
+            <button onclick="hideToast()" class="text-slate-400 hover:text-white ml-4">&times;</button>
+        </div>
+
+        <!-- Instant WhatsApp Bill Banner (Appears right after creating a new order) -->
+        <div id="instantWaBanner" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <span class="text-2xl mt-0.5">✅</span>
+                <div>
+                    <h3 class="font-bold text-emerald-950 text-base" id="instantWaTitle">Order Saved!</h3>
+                    <p class="text-xs sm:text-sm text-emerald-800" id="instantWaSubtitle">Send the itemized bill receipt directly to the customer on WhatsApp.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="instantWaPreviewBtn" class="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold px-3 py-2 rounded-xl text-xs sm:text-sm transition">
+                    👁️ Preview Bill
+                </button>
+                <a id="instantWaSendLink" href="#" target="_blank" rel="noopener noreferrer"
+                   class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+                    <span>💬</span>
+                    <span>Send Bill on WhatsApp</span>
+                </a>
+                <button onclick="document.getElementById('instantWaBanner').classList.add('hidden')" class="text-emerald-700 hover:text-emerald-950 p-1.5 text-lg leading-none">&times;</button>
+            </div>
+        </div>
+
+        <!-- KPI Stats Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 border-l-4 border-l-indigo-600">
+                <p class="text-[11px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Total Orders</p>
+                <p id="statTotal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 border-l-4 border-l-amber-500">
+                <p class="text-[11px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">In Stitching</p>
+                <p id="statStitching" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 border-l-4 border-l-blue-600">
+                <p class="text-[11px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Ready for Delivery</p>
+                <p id="statReady" class="text-2xl sm:text-3xl font-extrabold text-blue-600 mt-1">0</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 border-l-4 border-l-rose-600">
+                <p class="text-[11px] sm:text-xs text-slate-500 uppercase font-bold tracking-wider">Pending Balance</p>
+                <p id="statBalance" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">₹0</p>
+            </div>
+        </section>
+
+        <!-- Urgent Deliveries Alert Section (Due today, overdue, or within next 3 days) -->
+        <section id="urgentSection" class="hidden bg-rose-50/90 border border-rose-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-rose-900 font-extrabold text-base sm:text-lg flex items-center gap-2">
+                    <span>🚨</span>
+                    <span>Upcoming & Urgent Deliveries (Next 3 Days)</span>
+                </h2>
+                <span id="urgentCountBadge" class="bg-rose-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="urgentGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- Search & Filter Controls -->
+        <section class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center">
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+                <div class="relative flex-1 max-w-md">
+                    <span class="absolute inset-y-0 left-3 flex items-center text-slate-400 text-sm">🔍</span>
+                    <input type="text" id="searchInput" oninput="renderApp()" placeholder="Search customer name, phone, or dress..." 
+                           class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <select id="statusFilter" onchange="renderApp()" 
+                        class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">All Statuses</option>
+                    <option value="Stitching">🧵 Stitching</option>
+                    <option value="Ready">✅ Ready</option>
+                    <option value="Delivered">🎉 Delivered</option>
+                </select>
+                <button id="resetFilterBtn" onclick="resetFilters()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-3 py-2 rounded-xl text-sm transition">
+                    Reset
+                </button>
+            </div>
+            <div class="flex items-center justify-between md:justify-end gap-3 text-xs text-slate-500">
+                <span id="showingCount">Showing 0 orders</span>
+                <button onclick="resetDemoData()" class="text-indigo-600 hover:underline font-medium" title="Restore sample data">
+                    Reset Demo Data
+                </button>
+            </div>
+        </section>
+
+        <!-- Orders Table (Desktop) & Cards (Mobile) -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-900 text-slate-100 text-[11px] uppercase tracking-wider">
+                            <th class="p-3.5">Order #</th>
+                            <th class="p-3.5">Customer</th>
+                            <th class="p-3.5">Dress & Measurements</th>
+                            <th class="p-3.5">Delivery Date</th>
+                            <th class="p-3.5">Payment (₹)</th>
+                            <th class="p-3.5">Status Workflow</th>
+                            <th class="p-3.5 text-right">WhatsApp Bill & Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody" class="divide-y divide-slate-200 text-sm">
+                        <!-- Rows rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="hidden p-10 text-center space-y-2">
+                <p class="text-3xl">🧵</p>
+                <p class="font-bold text-slate-700">No tailor orders found</p>
+                <p class="text-xs text-slate-500">Click <strong>"+ New Order"</strong> at the top to record measurements and generate a WhatsApp bill.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 text-center text-xs text-slate-400">
+        Tailor Shop Order Manager • Data automatically saved in your browser (LocalStorage) • Export PHP + MySQL source anytime
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: NEW ORDER & MEASUREMENTS FORM                                -->
+    <!-- ===================================================================== -->
+    <div id="newOrderModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">➕ Create New Tailor Order</h3>
+                    <p class="text-xs text-slate-500">Enter phone number to auto-load saved customer measurements</p>
+                </div>
+                <button onclick="closeModal('newOrderModal')" class="text-slate-400 hover:text-slate-800 text-2xl leading-none p-1">&times;</button>
+            </div>
+
+            <form id="newOrderForm" onsubmit="handleSaveOrder(event)" class="space-y-4">
+                <!-- Customer Details -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Phone Number *</label>
+                        <input type="tel" id="custPhone" oninput="checkExistingCustomer(this.value)" required placeholder="e.g., 9876543210"
+                               class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <p id="autoFillBadge" class="hidden text-[11px] text-emerald-700 font-semibold mt-1">✨ Existing customer found! Measurements auto-filled.</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Customer Name *</label>
+                        <input type="text" id="custName" required placeholder="e.g., Karthik Raja"
+                               class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Dress Type & Delivery Date -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Dress Type *</label>
+                        <input type="text" id="dressType" list="dressSuggestions" required placeholder="e.g., Shirt & Pant, Designer Blouse"
+                               class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <datalist id="dressSuggestions">
+                            <option value="Formal Shirt & Pant">
+                            <option value="Designer Blouse">
+                            <option value="Salwar Kameez">
+                            <option value="Silk Saree Blouse">
+                            <option value="Kurta & Pyjama">
+                            <option value="Bridal Lehenga">
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Delivery Date *</label>
+                        <input type="date" id="deliveryDate" required
+                               class="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Measurements Vault Box -->
+                <div class="bg-indigo-50/60 p-4 rounded-xl border border-indigo-100">
+                    <p class="text-xs font-extrabold uppercase text-indigo-800 mb-2.5 flex items-center gap-1.5">
+                        <span>📏</span>
+                        <span>Measurements (in inches)</span>
+                    </p>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Chest</label>
+                            <input type="text" id="mChest" placeholder="40" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Waist</label>
+                            <input type="text" id="mWaist" placeholder="34" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Shoulder</label>
+                            <input type="text" id="mShoulder" placeholder="18" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Sleeve</label>
+                            <input type="text" id="mSleeve" placeholder="24" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                        </div>
+                        <div class="col-span-2 sm:col-span-1">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Length</label>
+                            <input type="text" id="mLength" placeholder="29" class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Custom Stitching Notes</label>
+                        <input type="text" id="mNotes" placeholder="e.g., Slim fit, back boat neck, piping, pockets..."
+                               class="w-full border border-slate-300 rounded-lg p-2 text-sm bg-white">
+                    </div>
+                </div>
+
+                <!-- Payment & Live Balance Calculation -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Total Amount (₹) *</label>
+                            <input type="number" step="0.01" min="0" id="totalAmount" oninput="calculateLiveBalance()" required placeholder="1500"
+                                   class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Advance Paid (₹) *</label>
+                            <input type="number" step="0.01" min="0" id="advancePaid" oninput="calculateLiveBalance()" required value="0"
+                                   class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-white font-semibold">
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-xl p-2.5 text-right">
+                            <span class="block text-[10px] uppercase font-bold text-slate-400">Balance Due</span>
+                            <span id="liveBalanceDisplay" class="text-lg font-extrabold text-rose-600">₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('newOrderModal')" 
+                            class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-xl text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" 
+                            class="px-5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-sm shadow transition">
+                        💾 Save Order & Generate Bill
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: VIEW CUSTOMER MEASUREMENTS                                   -->
+    <!-- ===================================================================== -->
+    <div id="measureModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <h3 class="font-extrabold text-lg text-slate-900" id="mModalTitle">Measurements</h3>
+                    <p class="text-xs text-slate-500" id="mModalSubtitle">Saved tailoring specs</p>
+                </div>
+                <button onclick="closeModal('measureModal')" class="text-slate-400 hover:text-slate-800 text-2xl leading-none">&times;</button>
+            </div>
+            <div id="mModalBody" class="space-y-3 text-sm"></div>
+            <div class="mt-5 flex justify-end">
+                <button onclick="closeModal('measureModal')" class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-5 py-2 rounded-xl text-sm">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: WHATSAPP BILL PREVIEW & COPY                                 -->
+    <!-- ===================================================================== -->
+    <div id="billPreviewModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                    <span>🧾</span>
+                    <span>WhatsApp Bill Receipt</span>
+                </h3>
+                <button onclick="closeModal('billPreviewModal')" class="text-slate-400 hover:text-slate-800 text-2xl leading-none">&times;</button>
+            </div>
+
+            <!-- Simulated WhatsApp Bubble -->
+            <div class="bg-[#e7ffdb] border border-emerald-200 rounded-2xl p-4 font-mono text-xs text-slate-800 whitespace-pre-wrap leading-relaxed shadow-inner" id="billTextBox"></div>
+
+            <div class="mt-5 flex flex-wrap justify-end gap-2">
+                <button onclick="copyBillText()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition">
+                    📋 Copy Text
+                </button>
+                <a id="modalWaSendBtn" href="#" target="_blank" rel="noopener noreferrer"
+                   class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+                    <span>💬</span>
+                    <span>Open WhatsApp & Send</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: EXPORT PHP + MYSQL CODE (FOR XAMPP HOSTING)                  -->
+    <!-- ===================================================================== -->
+    <div id="exportCodeModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 max-h-[90vh] flex flex-col shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+                <div>
+                    <h3 class="font-extrabold text-lg text-slate-900">🗄️ PHP + MySQL Source Files (XAMPP Ready)</h3>
+                    <p class="text-xs text-slate-500">Download or copy these 3 files to host on Apache + MySQL</p>
+                </div>
+                <button onclick="closeModal('exportCodeModal')" class="text-slate-400 hover:text-slate-800 text-2xl leading-none">&times;</button>
+            </div>
+
+            <!-- File Tabs -->
+            <div class="flex gap-2 mb-3">
+                <button onclick="switchCodeTab('sql')" id="tab-sql" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-700 text-white">database.sql</button>
+                <button onclick="switchCodeTab('db')" id="tab-db" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">db.php</button>
+                <button onclick="switchCodeTab('index')" id="tab-index" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700">index.php</button>
+            </div>
+
+            <textarea id="codeExportTextarea" readonly class="w-full flex-1 min-h-[260px] bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded-xl focus:outline-none"></textarea>
+
+            <div class="mt-4 flex justify-between items-center">
+                <span class="text-xs text-slate-500">Folder: <code class="bg-slate-100 px-1.5 py-0.5 rounded">htdocs/tailor_shop/</code></span>
+                <div class="flex gap-2">
+                    <button onclick="copyExportedCode()" class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm">
+                        📋 Copy File Code
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE MANAGEMENT & SAMPLE DATA (LOCALSTORAGE)
+        // =========================================================================
+        const STORAGE_KEY = 'tailor_shop_orders_v1';
+
+        function getRelativeDateISO(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getInitialSampleOrders() {
+            return [
+                {
+                    order_id: 101,
+                    name: 'Karthik Raja',
+                    phone: '9876543210',
+                    dress_type: 'Formal Shirt & Pant',
+                    chest: '40',
+                    waist: '34',
+                    shoulder: '18',
+                    sleeve: '24',
+                    length: '29',
+                    notes: 'Slim fit, Chinese collar, double cuff',
+                    order_date: getRelativeDateISO(-2),
+                    delivery_date: getRelativeDateISO(1), // Tomorrow -> Urgent!
+                    status: 'Stitching',
+                    total_amount: 1500,
+                    advance_paid: 500
+                },
+                {
+                    order_id: 102,
+                    name: 'Priya Dharshini',
+                    phone: '9123456780',
+                    dress_type: 'Designer Silk Blouse',
+                    chest: '36',
+                    waist: '30',
+                    shoulder: '14.5',
+                    sleeve: '10',
+                    length: '15',
+                    notes: 'Back boat neck with golden piping & latkan',
+                    order_date: getRelativeDateISO(-3),
+                    delivery_date: getRelativeDateISO(0), // Due Today -> Urgent!
+                    status: 'Ready',
+                    total_amount: 1200,
+                    advance_paid: 1200
+                },
+                {
+                    order_id: 103,
+                    name: 'Meenakshi Sundaram',
+                    phone: '9443210987',
+                    dress_type: 'Wedding Kurta & Pyjama',
+                    chest: '42',
+                    waist: '36',
+                    shoulder: '19',
+                    sleeve: '25',
+                    length: '41',
+                    notes: 'Raw silk fabric, mandarin collar with wooden buttons',
+                    order_date: getRelativeDateISO(-1),
+                    delivery_date: getRelativeDateISO(5),
+                    status: 'Stitching',
+                    total_amount: 2200,
+                    advance_paid: 1000
+                }
+            ];
+        }
+
+        function loadOrders() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    const seed = getInitialSampleOrders();
+                    saveOrders(seed);
+                    return seed;
+                }
+                return JSON.parse(raw);
+            } catch (e) {
+                return getInitialSampleOrders();
+            }
+        }
+
+        function saveOrders(orders) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+        }
+
+        let orders = loadOrders();
+
+        // =========================================================================
+        // 2. DATE & WHATSAPP BILL HELPERS
+        // =========================================================================
+        function getDaysLeft(deliveryDateStr) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const parts = deliveryDateStr.split('-');
+            const delDate = new Date(parts[0], parts[1] - 1, parts[2]);
+            delDate.setHours(0, 0, 0, 0);
+            return Math.round((delDate - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '-';
+            const parts = dateStr.split('-');
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatPhoneForWhatsApp(phone) {
+            const digits = (phone || '').replace(/\D/g, '');
+            if (digits.length === 10) return '91' + digits;
+            return digits;
+        }
+
+        function generateBillMessage(order) {
+            const total = Number(order.total_amount).toFixed(2);
+            const advance = Number(order.advance_paid).toFixed(2);
+            const balance = Math.max(0, Number(order.total_amount) - Number(order.advance_paid)).toFixed(2);
+            const delivery = formatDisplayDate(order.delivery_date);
+
+            return [
+                `*✂️ TAILOR SHOP - ORDER RECEIPT*`,
+                `Order ID: *#${order.order_id}*`,
+                `Customer: ${order.name}`,
+                `Dress: ${order.dress_type}`,
+                `Status: *${order.status}*`,
+                `Delivery Date: *${delivery}*`,
+                `--------------------------------`,
+                `Total Amount: ₹${total}`,
+                `Advance Paid: ₹${advance}`,
+                `*Balance Due: ₹${balance}*`,
+                `--------------------------------`,
+                `Thank you for choosing us! 🙏`
+            ].join('\n');
+        }
+
+        function buildWhatsAppUrl(order) {
+            const phone = formatPhoneForWhatsApp(order.phone);
+            const msg = encodeURIComponent(generateBillMessage(order));
+            return `https://wa.me/${phone}?text=${msg}`;
+        }
+
+        // =========================================================================
+        // 3. RENDER DASHBOARD, URGENT ALERTS & TABLE
+        // =========================================================================
+        function renderApp() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            document.getElementById('resetFilterBtn').classList.toggle('hidden', !search && !statusFilter);
+
+            // 1. Update KPI Stats
+            const totalOrders = orders.length;
+            const stitchingCount = orders.filter(o => o.status === 'Stitching').length;
+            const readyCount = orders.filter(o => o.status === 'Ready').length;
+            const pendingBalance = orders.reduce((sum, o) => sum + Math.max(0, Number(o.total_amount) - Number(o.advance_paid)), 0);
+
+            document.getElementById('statTotal').textContent = totalOrders;
+            document.getElementById('statStitching').textContent = stitchingCount;
+            document.getElementById('statReady').textContent = readyCount;
+            document.getElementById('statBalance').textContent = '₹' + pendingBalance.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+
+            // 2. Render Urgent Deliveries (Not Delivered & <= 3 days left)
+            const urgentOrders = orders
+                .filter(o => o.status !== 'Delivered' && getDaysLeft(o.delivery_date) <= 3)
+                .sort((a, b) => a.delivery_date.localeCompare(b.delivery_date));
+
+            const urgentSection = document.getElementById('urgentSection');
+            const urgentGrid = document.getElementById('urgentGrid');
+
+            if (urgentOrders.length > 0) {
+                urgentSection.classList.remove('hidden');
+                document.getElementById('urgentCountBadge').textContent = urgentOrders.length;
+                urgentGrid.innerHTML = urgentOrders.map(u => {
+                    const days = getDaysLeft(u.delivery_date);
+                    let badgeHtml = '';
+                    if (days < 0) {
+                        badgeHtml = `<span class="bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">Overdue by ${Math.abs(days)}d</span>`;
+                    } else if (days === 0) {
+                        badgeHtml = `<span class="bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full animate-pulse">Due Today!</span>`;
+                    } else {
+                        badgeHtml = `<span class="bg-amber-500 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">In ${days} day(s)</span>`;
+                    }
+
+                    const waUrl = buildWhatsAppUrl(u);
+                    return `
+                        <div class="bg-white p-3.5 rounded-xl border border-rose-200 shadow-xs flex justify-between items-center gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-900 truncate">${escapeHtml(u.name)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(u.phone)})</span></p>
+                                <p class="text-xs text-slate-600 truncate">${escapeHtml(u.dress_type)}</p>
+                                <p class="text-xs text-slate-500 mt-1">Delivery: <strong class="text-slate-800">${formatDisplayDate(u.delivery_date)}</strong></p>
+                            </div>
+                            <div class="text-right space-y-1.5 shrink-0">
+                                <div>${badgeHtml}</div>
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <span class="text-[11px] font-bold text-indigo-700">${u.status}</span>
+                                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" title="Send WhatsApp Reminder"
+                                       class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg">
+                                        💬 Bill
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                urgentSection.classList.add('hidden');
+            }
+
+            // 3. Filter & Sort Main Orders Table
+            const statusPriority = { 'Stitching': 1, 'Ready': 2, 'Delivered': 3 };
+            const filtered = orders
+                .filter(o => {
+                    const matchesSearch = !search || 
+                        o.name.toLowerCase().includes(search) || 
+                        o.phone.toLowerCase().includes(search) || 
+                        o.dress_type.toLowerCase().includes(search) ||
+                        String(o.order_id).includes(search);
+                    const matchesStatus = !statusFilter || o.status === statusFilter;
+                    return matchesSearch && matchesStatus;
+                })
+                .sort((a, b) => {
+                    if (statusPriority[a.status] !== statusPriority[b.status]) {
+                        return statusPriority[a.status] - statusPriority[b.status];
+                    }
+                    return a.delivery_date.localeCompare(b.delivery_date);
+                });
+
+            document.getElementById('showingCount').textContent = `Showing ${filtered.length} of ${orders.length} orders`;
+
+            const tbody = document.getElementById('ordersTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(row => {
+                const balance = Math.max(0, Number(row.total_amount) - Number(row.advance_paid));
+                const daysLeft = getDaysLeft(row.delivery_date);
+                const waUrl = buildWhatsAppUrl(row);
+
+                // Delivery urgency subtext
+                let deliveryBadge = '';
+                if (row.status !== 'Delivered' && daysLeft <= 3) {
+                    const label = daysLeft < 0 ? `Overdue (${Math.abs(daysLeft)}d)` : (daysLeft === 0 ? 'Due Today!' : `${daysLeft}d left`);
+                    deliveryBadge = `<div class="text-[11px] text-rose-600 font-bold mt-0.5">${label}</div>`;
+                }
+
+                // Payment column
+                let paymentHtml = `<div class="text-xs text-slate-500">Total: ₹${row.total_amount} | Adv: ₹${row.advance_paid}</div>`;
+                if (balance > 0) {
+                    paymentHtml += `
+                        <div class="font-extrabold text-rose-600">Bal: ₹${balance}</div>
+                        <button onclick="markBalancePaid(${row.order_id})" 
+                                class="mt-1 text-[11px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold px-2 py-0.5 rounded-lg transition">
+                            ✓ Mark Paid
+                        </button>
+                    `;
+                } else {
+                    paymentHtml += `<span class="inline-block mt-1 text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg font-bold">Fully Paid</span>`;
+                }
+
+                // Status workflow column
+                let statusHtml = '';
+                if (row.status === 'Stitching') {
+                    statusHtml = `
+                        <div class="flex items-center gap-2">
+                            <span class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full text-xs font-bold">🧵 Stitching</span>
+                            <button onclick="updateOrderStatus(${row.order_id}, 'Ready')" 
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+                                → Ready
+                            </button>
+                        </div>
+                    `;
+                } else if (row.status === 'Ready') {
+                    statusHtml = `
+                        <div class="flex items-center gap-2">
+                            <span class="bg-blue-100 text-blue-900 px-2.5 py-1 rounded-full text-xs font-bold">✅ Ready</span>
+                            <button onclick="updateOrderStatus(${row.order_id}, 'Delivered')" 
+                                    class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1 rounded-lg transition">
+                                → Deliver
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    statusHtml = `<span class="bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full text-xs font-bold">🎉 Delivered</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition">
+                        <td class="p-3.5 font-extrabold text-slate-700">#${row.order_id}</td>
+                        <td class="p-3.5">
+                            <div class="font-bold text-slate-900">${escapeHtml(row.name)}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(row.phone)}</div>
+                        </td>
+                        <td class="p-3.5">
+                            <div class="font-semibold text-slate-800">${escapeHtml(row.dress_type)}</div>
+                            <button onclick="openMeasurementsModal(${row.order_id})" 
+                                    class="text-xs text-indigo-600 hover:text-indigo-800 hover:underline mt-0.5 font-semibold inline-flex items-center gap-1">
+                                <span>📏 View Measurements</span>
+                            </button>
+                        </td>
+                        <td class="p-3.5">
+                            <div class="font-semibold text-slate-800">${formatDisplayDate(row.delivery_date)}</div>
+                            ${deliveryBadge}
+                        </td>
+                        <td class="p-3.5">${paymentHtml}</td>
+                        <td class="p-3.5">${statusHtml}</td>
+                        <td class="p-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="openBillPreview(${row.order_id})" title="Preview Bill Text"
+                                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition">
+                                    🧾
+                                </button>
+                                <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                                   class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition inline-flex items-center gap-1">
+                                    <span>💬</span>
+                                    <span>WhatsApp Bill</span>
+                                </a>
+                                <button onclick="deleteOrder(${row.order_id})" title="Delete Order"
+                                        class="text-rose-500 hover:bg-rose-50 hover:text-rose-700 text-xs font-semibold px-2 py-1.5 rounded-lg transition">
+                                    🗑️
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 4. CRUD & INTERACTIVE ACTIONS
+        // =========================================================================
+        function openNewOrderModal() {
+            document.getElementById('newOrderForm').reset();
+            document.getElementById('autoFillBadge').classList.add('hidden');
+            document.getElementById('deliveryDate').value = getRelativeDateISO(3);
+            document.getElementById('liveBalanceDisplay').textContent = '₹0.00';
+            document.getElementById('newOrderModal').classList.remove('hidden');
+        }
+
+        function checkExistingCustomer(phoneInput) {
+            const clean = phoneInput.replace(/\D/g, '');
+            const badge = document.getElementById('autoFillBadge');
+            if (clean.length < 7) {
+                badge.classList.add('hidden');
+                return;
+            }
+            // Find most recent order for this phone number
+            const match = [...orders].reverse().find(o => o.phone.replace(/\D/g, '') === clean);
+            if (match) {
+                document.getElementById('custName').value = match.name;
+                document.getElementById('mChest').value = match.chest || '';
+                document.getElementById('mWaist').value = match.waist || '';
+                document.getElementById('mShoulder').value = match.shoulder || '';
+                document.getElementById('mSleeve').value = match.sleeve || '';
+                document.getElementById('mLength').value = match.length || '';
+                document.getElementById('mNotes').value = match.notes || '';
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function calculateLiveBalance() {
+            const total = parseFloat(document.getElementById('totalAmount').value) || 0;
+            const adv = parseFloat(document.getElementById('advancePaid').value) || 0;
+            const bal = Math.max(0, total - adv);
+            document.getElementById('liveBalanceDisplay').textContent = '₹' + bal.toFixed(2);
+        }
+
+        function handleSaveOrder(e) {
+            e.preventDefault();
+            const nextId = orders.length > 0 ? Math.max(...orders.map(o => o.order_id)) + 1 : 101;
+
+            const newOrder = {
+                order_id: nextId,
+                name: document.getElementById('custName').value.trim(),
+                phone: document.getElementById('custPhone').value.trim(),
+                dress_type: document.getElementById('dressType').value.trim(),
+                delivery_date: document.getElementById('deliveryDate').value,
+                chest: document.getElementById('mChest').value.trim(),
+                waist: document.getElementById('mWaist').value.trim(),
+                shoulder: document.getElementById('mShoulder').value.trim(),
+                sleeve: document.getElementById('mSleeve').value.trim(),
+                length: document.getElementById('mLength').value.trim(),
+                notes: document.getElementById('mNotes').value.trim(),
+                order_date: getRelativeDateISO(0),
+                status: 'Stitching',
+                total_amount: parseFloat(document.getElementById('totalAmount').value) || 0,
+                advance_paid: parseFloat(document.getElementById('advancePaid').value) || 0
+            };
+
+            orders.unshift(newOrder);
+            saveOrders(orders);
+            closeModal('newOrderModal');
+            renderApp();
+
+            // Show Instant WhatsApp Bill Banner
+            const waBanner = document.getElementById('instantWaBanner');
+            document.getElementById('instantWaTitle').textContent = `Order #${newOrder.order_id} saved for ${newOrder.name}!`;
+            document.getElementById('instantWaSubtitle').textContent = `Total: ₹${newOrder.total_amount} | Balance Due: ₹${Math.max(0, newOrder.total_amount - newOrder.advance_paid)}`;
+            document.getElementById('instantWaSendLink').href = buildWhatsAppUrl(newOrder);
+            document.getElementById('instantWaPreviewBtn').onclick = () => openBillPreview(newOrder.order_id);
+            waBanner.classList.remove('hidden');
+            waBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function updateOrderStatus(orderId, newStatus) {
+            const idx = orders.findIndex(o => o.order_id === orderId);
+            if (idx !== -1) {
+                orders[idx].status = newStatus;
+                saveOrders(orders);
+                renderApp();
+                showToast(`Order #${orderId} marked as "${newStatus}". Click WhatsApp Bill to notify customer!`);
+            }
+        }
+
+        function markBalancePaid(orderId) {
+            const idx = orders.findIndex(o => o.order_id === orderId);
+            if (idx !== -1) {
+                orders[idx].advance_paid = orders[idx].total_amount;
+                saveOrders(orders);
+                renderApp();
+                showToast(`Order #${orderId} balance cleared (Fully Paid)!`);
+            }
+        }
+
+        function deleteOrder(orderId) {
+            orders = orders.filter(o => o.order_id !== orderId);
+            saveOrders(orders);
+            renderApp();
+            showToast(`Order #${orderId} deleted.`);
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            renderApp();
+        }
+
+        function resetDemoData() {
+            orders = getInitialSampleOrders();
+            saveOrders(orders);
+            renderApp();
+            showToast('Demo sample orders restored!');
+        }
+
+        // =========================================================================
+        // 5. MODALS: MEASUREMENTS, BILL PREVIEW & PHP/MYSQL EXPORT
+        // =========================================================================
+        function openMeasurementsModal(orderId) {
+            const o = orders.find(item => item.order_id === orderId);
+            if (!o) return;
+
+            document.getElementById('mModalTitle').textContent = `${o.name} — ${o.dress_type}`;
+            document.getElementById('mModalSubtitle').textContent = `Order #${o.order_id} • Phone: ${o.phone}`;
+            document.getElementById('mModalBody').innerHTML = `
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="bg-white p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Chest</span>
+                        <span class="font-extrabold text-slate-800">${escapeHtml(o.chest || '-')} in</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Waist</span>
+                        <span class="font-extrabold text-slate-800">${escapeHtml(o.waist || '-')} in</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Shoulder</span>
+                        <span class="font-extrabold text-slate-800">${escapeHtml(o.shoulder || '-')} in</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Sleeve</span>
+                        <span class="font-extrabold text-slate-800">${escapeHtml(o.sleeve || '-')} in</span>
+                    </div>
+                    <div class="bg-white p-2 rounded-lg border border-slate-100">
+                        <span class="block text-[10px] uppercase text-slate-400 font-bold">Length</span>
+                        <span class="font-extrabold text-slate-800">${escapeHtml(o.length || '-')} in</span>
+                    </div>
+                </div>
+                <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950">
+                    <strong class="block uppercase text-[10px] text-amber-700 mb-0.5">Tailor Stitching Notes:</strong>
+                    ${escapeHtml(o.notes || 'No custom notes added.')}
+                </div>
+            `;
+            document.getElementById('measureModal').classList.remove('hidden');
+        }
+
+        function openBillPreview(orderId) {
+            const o = orders.find(item => item.order_id === orderId);
+            if (!o) return;
+            document.getElementById('billTextBox').textContent = generateBillMessage(o);
+            document.getElementById('modalWaSendBtn').href = buildWhatsAppUrl(o);
+            document.getElementById('billPreviewModal').classList.remove('hidden');
+        }
+
+        function copyBillText() {
+            const text = document.getElementById('billTextBox').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('WhatsApp bill receipt copied to clipboard!');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastMessage').textContent = msg;
+            banner.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 4000);
+        }
+
+        function hideToast() {
+            document.getElementById('toastBanner').classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =========================================================================
+        // 6. PHP + MYSQL SOURCE CODE EXPORTER (FOR XAMPP)
+        // =========================================================================
+        const PHP_MYSQL_FILES = {
+            sql: `CREATE DATABASE IF NOT EXISTS tailor_shop_db;
+USE tailor_shop_db;
+
+CREATE TABLE customers (
+    customer_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE measurements (
+    measurement_id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    dress_type VARCHAR(50) NOT NULL,
+    chest VARCHAR(20),
+    waist VARCHAR(20),
+    shoulder VARCHAR(20),
+    sleeve VARCHAR(20),
+    length VARCHAR(20),
+    notes TEXT,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
+);
+
+CREATE TABLE orders (
+    order_id INT AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT NOT NULL,
+    measurement_id INT NOT NULL,
+    order_date DATE NOT NULL,
+    delivery_date DATE NOT NULL,
+    status ENUM('Stitching', 'Ready', 'Delivered') DEFAULT 'Stitching',
+    total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    advance_paid DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    balance_due DECIMAL(10,2) GENERATED ALWAYS AS (total_amount - advance_paid) STORED,
+    FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE,
+    FOREIGN KEY (measurement_id) REFERENCES measurements(measurement_id) ON DELETE CASCADE
+);`,
+            db: `<?php
+$host = "localhost";
+$username = "root";
+$password = "";
+$dbname = "tailor_shop_db";
+
+$conn = new mysqli($host, $username, $password, $dbname);
+if ($conn->connect_error) {
+    die("Database Connection Failed: " . $conn->connect_error);
+}
+?>`,
+            index: `<?php
+include 'db.php';
+
+function buildWhatsAppBillUrl($order) {
+    $phone = preg_replace('/[^0-9]/', '', $order['phone']);
+    if (strlen($phone) === 10) $phone = '91' . $phone;
+    $lines = [
+        "*TAILOR SHOP - ORDER RECEIPT*",
+        "Order ID: #" . $order['order_id'],
+        "Customer: " . $order['name'],
+        "Dress: " . $order['dress_type'],
+        "Status: " . $order['status'],
+        "Delivery Date: " . date('d M Y', strtotime($order['delivery_date'])),
+        "Total: Rs." . number_format((float)$order['total_amount'], 2),
+        "Advance: Rs." . number_format((float)$order['advance_paid'], 2),
+        "*Balance Due: Rs." . number_format((float)$order['balance_due'], 2) . "*"
+    ];
+    return "https://wa.me/" . $phone . "?text=" . rawurlencode(implode("\\n", $lines));
+}
+// Use the full index.php generated earlier in XAMPP htdocs/tailor_shop/
+?>`
+        };
+
+        function openExportModal() {
+            switchCodeTab('sql');
+            document.getElementById('exportCodeModal').classList.remove('hidden');
+        }
+
+        function switchCodeTab(tab) {
+            ['sql', 'db', 'index'].forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                if (t === tab) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-700 text-white';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700';
+                }
+            });
+            document.getElementById('codeExportTextarea').value = PHP_MYSQL_FILES[tab];
+        }
+
+        function copyExportedCode() {
+            const ta = document.getElementById('codeExportTextarea');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Code copied to clipboard!');
+        }
+
+        // Initial Render
+        renderApp();
+    </script>
+</body>
+</html>
